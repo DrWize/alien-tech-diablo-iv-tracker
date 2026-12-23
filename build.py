@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = Path(os.environ['APPDATA']) / 'Corsair/CUE5/html_widgets/com/streamspell/diablo4tracker'
 TARGET = ROOT / 'build/com/alientech/diablo4tracker'
 URL = 'https://github.com/DrWize/alien-tech-diablo-iv-tracker'
-VERSION = '1.1.0'
+VERSION = '1.1.1'
 MEDIA_VIEWER = Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Corsair/Corsair iCUE5 Software/widgets/com/corsair/common/tools/media_viewer'
 BACKGROUNDS = {
     'helltide': ('helltideImage', 'Helltide'),

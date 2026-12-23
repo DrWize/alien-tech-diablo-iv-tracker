@@ -23,7 +23,7 @@ Original widget by [StreamSpell](https://marketplace.elgato.com/@streamspell?ext
 
 Local artwork sources:
 - Helltide (2560 × 1440, source 3840 × 2160): https://blizzard.gamespress.com/en/Diablo-IV-Season-4-Loot-Reborn (DIA DIV S04 Blood Maiden 01)
-- World Boss (2047 × 1196): https://blog.playstation.com/2023/03/15/how-blizzard-crafts-diablo-ivs-menacing-world-bosses-beta-details/ (Blizzard Ashava concept art)
-- Legion (1720 × 860): https://www.dualshockers.com/diablo-4-complete-legion-gathering-events-guide/ (Blood Bishop during The Gathering Legions)
+- World Boss (1600 × 900): https://blog.playstation.com/2023/03/15/how-blizzard-crafts-diablo-ivs-menacing-world-bosses-beta-details/ (Blizzard Ashava battle screenshot, W2)
+- Legion (1920 × 1080): https://blizzard.gamespress.com/Diablo-IV-Season-of-the-Infernal-Hordes-Press-Kit (DIV S5 KeyArt 02, L8)
 - Expansion (2560 × 1067, source 3840 × 1600): https://blizzard.gamespress.com/en/Diablo-IV-Lord-of-Hatred (Cinematic Mephisto Emerge)
 - Alien Tech logo: user-provided artwork, saved locally as AlienTech3.png.

@@ -2,6 +2,7 @@
 .brand-icon { width: clamp(120px, 16vw, 260px); height: 66px; object-fit: cover; object-position: center; }
 .brand-link { overflow: hidden; }
 .app-shell, .app-header { background: #000; }
+.app-header { border-bottom: 0; }
 .event-card[data-event="helltide"] { --art: url('../resources/helltide.jpg'); }
 .event-card[data-event="expansionHelltide"] { --art: url('../resources/expansion.jpg'); }
 .event-card[data-event="worldBoss"] { --art: url('../resources/world-boss.jpg'); }
