@@ -21,7 +21,9 @@
 .event-card .timer-caption { text-align: right; font-size: clamp(12px, 3cqw, 18px); }
 .event-card .event-timer, .event-card[data-state="active"] .event-timer {
   font-size: min(clamp(20px, min(15cqh, 9cqw), 48px), var(--timer-cap, 999px));
-  letter-spacing: 0; padding: 3px 7px; border-radius: 4px; background: #080808c7;
+  letter-spacing: 0; padding: 3px 7px; background: transparent;
+  -webkit-text-stroke: 1px #000; paint-order: stroke fill;
+  text-shadow: 0 0 var(--countdown-shadow, 5px) #000, 0 0 var(--countdown-shadow, 5px) #000;
 }
 .event-card .event-time, .event-card.side .event-time {
   display: block; min-height: 0; margin-top: 4px; text-align: right;
@@ -32,6 +34,17 @@
 .settings-trigger { transition: opacity 400ms ease; }
 .settings-trigger.idle-hidden { opacity: 0; }
 .event-card:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-.event-card .event-timer, .event-card .timer-caption, .event-card .event-time { color: #fff5df; text-shadow: 0 2px 6px #000; }
+.event-card .event-timer, .event-card .timer-caption, .event-card .event-time { color: #fff5df; }
+.event-card .timer-caption, .event-card .event-time { text-shadow: 0 2px 6px #000; }
 .settings-menu { max-width: 90vw; }
 .settings-menu button { white-space: normal; }
+.shadow-setting { display: grid; gap: 4px; padding: var(--space-1); color: var(--text); font-size: clamp(14px, 2.5vw, 23px); }
+.shadow-setting label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.shadow-setting output { color: var(--accent); white-space: nowrap; }
+.shadow-setting input { width: 100%; min-height: 36px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+@media (max-height: 600px) {
+  .settings-menu {
+    position: fixed; top: calc(var(--header-height) + var(--space-2)); right: var(--space-2);
+    max-height: calc(100dvh - var(--header-height) - 2 * var(--space-2)); overflow-y: auto;
+  }
+}

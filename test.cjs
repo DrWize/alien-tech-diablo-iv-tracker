@@ -71,5 +71,25 @@ assert(!iconClasses.has('idle-hidden'));
 idleContext.el.settingsMenu.hidden = false;
 idleCallback();
 assert(!iconClasses.has('idle-hidden'));
-console.log('Countdown, selection expiry, settings preferences and idle fade checks passed');
+const slider = {value: '5', addEventListener(name, callback) { this[name] = callback; }};
+const shadowOutput = {};
+const cssVariables = new Map();
+const shadowContext = {document: {getElementById: id => id === 'countdown-shadow' ? slider : shadowOutput, documentElement: {style: {setProperty: (name, value) => cssVariables.set(name, value)}}}, localStorage: context.localStorage};
+const shadowCode = source.slice(source.indexOf('  function setupCountdownShadow'), source.indexOf('  let settingsIdleTimer')) + '\nsetupCountdownShadow();';
+vm.runInNewContext(shadowCode, shadowContext);
+assert.equal(cssVariables.get('--countdown-shadow'), '5px');
+assert.equal(shadowOutput.textContent, '5 px');
+for (const value of ['1', '25', '0', '26', 'invalid']) {
+  slider.value = value;
+  slider.input();
+  const expected = {1: '1', 25: '25', 0: '1', 26: '25', invalid: '5'}[value];
+  assert.equal(cssVariables.get('--countdown-shadow'), `${expected}px`);
+  assert.equal(store.get('alientech.countdown-shadow.v1'), expected);
+}
+slider.value = '17';
+slider.input();
+vm.runInNewContext(shadowCode, shadowContext);
+assert.equal(slider.value, '17');
+assert.equal(shadowOutput.textContent, '17 px');
+console.log('Countdown, selection expiry, settings preferences, idle fade and shadow checks passed');
 
