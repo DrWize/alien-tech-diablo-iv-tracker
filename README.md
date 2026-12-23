@@ -7,6 +7,8 @@ Local customization for StreamSpell Diablo 4 Tracker 1.0.2. The original widget 
 - Compact bottom-right countdowns (`1h:40m`, `20m`), rounded up to the next minute, with a thin outline and adjustable 1–25 px text shadow (default 5 px).
 - Show or hide the event date and time via the widget gear menu. The choice is saved locally.
 - Show or hide countdown captions independently. The gear fades after 10 seconds of inactivity and reappears on touch, pointer movement or keyboard interaction. It stays visible while the menu is open.
+- Countdown and event status text are updated only when the displayed values change. Event deadlines are still checked once per second; active borders and titles are static.
+- In iCUE widget settings, use **Event backgrounds** to choose a PNG, JPEG or WebP for any card and adjust its position, zoom or rotation. Clear the image selection to restore the default artwork. The iCUE media editor stores the selections; the widget keeps a local static background if an imported image cannot load.
 - Tap to select, switch or clear. The choice is stored with its exact event deadline and expires automatically.
 - Local artwork and settings links.
 

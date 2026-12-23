@@ -8,8 +8,12 @@
 .event-card, .event-card[data-state="active"] {
   background: var(--art) center / cover no-repeat, #171717;
   cursor: pointer;
-  transition: filter 180ms ease, opacity 180ms ease, border-color 180ms ease;
+  transition: none;
 }
+.event-card[data-state="active"] { animation: none; }
+.event-card .event-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.event-card h2.marquee > span { animation: none; }
+.event-card[data-state="loading"] .event-timer { animation: none; }
 .event-card.dimmed { filter: grayscale(.85) brightness(.64); opacity: .76; animation: none; }
 .event-card.selected { border-color: #f4d480; box-shadow: 0 0 18px #ecbe6290; animation: none; }
 .event-card[data-state="active"]::before { opacity: 0; }

@@ -8,7 +8,14 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = Path(os.environ['APPDATA']) / 'Corsair/CUE5/html_widgets/com/streamspell/diablo4tracker'
 TARGET = ROOT / 'build/com/alientech/diablo4tracker'
 URL = 'https://github.com/DrWize/alien-tech-diablo-iv-tracker'
-VERSION = '1.0.3'
+VERSION = '1.0.4'
+MEDIA_VIEWER = Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Corsair/Corsair iCUE5 Software/widgets/com/corsair/common/tools/media_viewer'
+BACKGROUNDS = {
+    'helltide': ('helltideImage', 'Helltide'),
+    'expansionHelltide': ('expansionHelltideImage', 'Expansion Helltide'),
+    'worldBoss': ('worldBossImage', 'World Boss'),
+    'legion': ('legionImage', 'Legion'),
+}
 
 
 def replace(text, old, new):
@@ -25,6 +32,7 @@ def build():
     manifest.update(id='com.alientech.diablo4tracker', name='Alien Tech Diablo IV Tracker', author='Alien Tech (based on StreamSpell)', version=VERSION, preview_icon='resources/alien-tech.png')
     (TARGET / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     shutil.copytree(ROOT / 'artwork', TARGET / 'resources', dirs_exist_ok=True)
+    shutil.copytree(MEDIA_VIEWER, TARGET / 'common/tools/media_viewer', dirs_exist_ok=True)
     html = TARGET / 'index.html'
     text = html.read_text(encoding='utf-8')
     text = text.replace("tr('Diablo 4 Tracker')", 'Diablo 4 Tracker').replace('resources/streamspell-logo.png', 'resources/alien-tech.png').replace('alt="StreamSpell"', 'alt="Alien Tech"').replace('Open StreamSpell on Elgato Marketplace', 'Open Alien Tech on GitHub').replace('resources/icon.svg', 'resources/alien-tech.png').replace('type="image/svg+xml"', 'type="image/png"')
@@ -36,6 +44,14 @@ def build():
             </div>
             <button id="toggle-date"''')
     text = text.replace('class="event-card" data-event=', 'class="event-card" role="button" tabindex="0" aria-pressed="false" data-event=')
+    text = replace(text, "img-src 'self' data:;", "img-src 'self' data: file:;")
+    properties = '\n'.join(f'  <meta name="x-icue-property" content="{name}" data-label="\'{label}\'" data-type="media-selector" data-filters="[\'*.png\', \'*.jpg\', \'*.jpeg\', \'*.webp\']" />' for name, label in BACKGROUNDS.values())
+    text = replace(text, '  <script id="x-icue-groups"', properties + '\n  <script id="x-icue-groups"')
+    groups = {"title": "'Event backgrounds'", "properties": [name for name, _ in BACKGROUNDS.values()]}
+    text = replace(text, '"textSize"] }]</script>', '"textSize"] }, ' + json.dumps(groups) + ']</script>')
+    text = replace(text, '  <link rel="stylesheet" href="styles/diablo-4-tracker.css" />', '  <link rel="stylesheet" href="common/tools/media_viewer/MediaViewer.css" />\n  <script src="common/tools/media_viewer/MediaViewer.js"></script>\n  <link rel="stylesheet" href="styles/diablo-4-tracker.css" />')
+    for event in BACKGROUNDS:
+        text = replace(text, f'data-event="{event}" data-state="loading">', f'data-event="{event}" data-state="loading">\n        <div class="event-art" aria-hidden="true"></div>')
     html.write_text(text, encoding='utf-8')
     js = TARGET / 'scripts/diablo-4-tracker.js'
     text = js.read_text(encoding='utf-8')
@@ -49,7 +65,27 @@ def build():
     for old, new in [('t("Browse Widgets")','"Original widget · StreamSpell"'),('t("Support StreamSpell")','"Alien Tech · GitHub"'),('t("Get Help")',f'"About · v{VERSION}"'),('t("Open StreamSpell on Elgato Marketplace")','"Open Alien Tech on GitHub"'),('t("Open StreamSpell menu")','"Open settings"'),('t("StreamSpell menu")','"Settings"')]:
         text = text.replace(old,new)
     text = replace(text, 'const url = new URL(raw);', 'const url = new URL(raw);\n      if (url.href === REPOSITORY_URL) return url.href;')
-    text = replace(text, 'card.caption.textContent = short ? view.caption + "\\u00a0\\u00b7 " + shortTime(view.target) : view.caption;', 'card.caption.textContent = view.caption;')
+    text = re.sub(r'  function renderCard\(key, view, nowMs\) \{.*?\n  \}', '''  function setText(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function renderCard(key, view, nowMs) {
+    const card = cards[key];
+    if (card.root.dataset.state !== view.state) card.root.dataset.state = view.state;
+    setText(card.stateLabel, view.label);
+    setText(card.caption, view.caption);
+    setText(card.timer, formatDuration(view.target - nowMs));
+    if (card.lastTarget !== view.target || card.lastLocale !== timeLocale()) {
+      card.lastTarget = view.target;
+      card.lastLocale = timeLocale();
+      setText(card.time, formatEventTime(view.target));
+      const timestamp = new Date(view.target).toISOString();
+      if (card.time.dateTime !== timestamp) card.time.dateTime = timestamp;
+    }
+  }''', text, count=1, flags=re.S)
+    # Keep wrapping and row fitting, with static ellipses if a title is too long.
+    text = re.sub(r'    document.querySelectorAll\("\.card-top\.one-line h2"\)\.forEach\(\(h2\) => \{.*?\n    \}\);', '', text, count=1, flags=re.S)
+    text = replace(text, '    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;\n', '')
+    text = replace(text, '  function initialize() {', (ROOT / 'backgrounds.js').read_text(encoding='utf-8') + '\n  function initialize() {')
     text = replace(text, '  function initialize() {', '''  function setupVisibilityPreference(id, key, hiddenClass, label) {
     const button = document.getElementById(id);
     let visible = true;
@@ -107,6 +143,24 @@ def build():
     }
     wakeSettingsIcon();''')
     text = replace(text, '    el.settingsButton.setAttribute("aria-expanded", String(open));', '    el.settingsButton.setAttribute("aria-expanded", String(open));\n    wakeSettingsIcon();')
+    text = replace(text, 'applyTheme(); render(); alignCardTops();', 'refreshAppearance(); applyEventBackgrounds();')
+    text = replace(text, '    if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignCardTops);', '    applyEventBackgrounds();\n    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { alignCardTops(); applyEventBackgrounds(); });')
+    text = replace(text, '    applyTheme();\n    updateLanguage();\n    render();\n    alignCardTops();', '    refreshAppearance();\n    updateSelection(selection);')
+    text = replace(text, '  function settingsChanged() {\n    applyTheme();\n    updateLanguage();\n    render();\n    alignCardTops();\n  }', '''  let appearanceSignature;
+  function refreshAppearance() {
+    const signature = JSON.stringify([window.innerWidth, window.innerHeight, icueLanguage() || navigator.language,
+      ...["textColor", "accentColor", "backgroundColor", "transparency", "textSize"].map(name => property(name, null))]);
+    if (signature === appearanceSignature) return;
+    appearanceSignature = signature;
+    applyTheme();
+    updateLanguage();
+    render();
+    alignCardTops();
+  }
+  function settingsChanged() {
+    refreshAppearance();
+    applyEventBackgrounds();
+  }''')
     text = replace(text, '  function render(nowMs = Date.now()) {', '''  const selectionKey = "alientech.event-selection.v1";
   let selection = null;
   try { selection = JSON.parse(localStorage.getItem(selectionKey)); } catch (_) {}
@@ -135,7 +189,6 @@ def build():
   }
   function render(nowMs = Date.now()) {
     if (selection && (!Object.hasOwn(cards, selection.key) || !Number.isFinite(selection.target) || selection.target <= nowMs)) updateSelection(null);''')
-    text = replace(text, '    render();\n    alignCardTops();', '    render();\n    updateSelection(selection);\n    alignCardTops();')
     text = replace(text,'el.brandLink.addEventListener("click", () => openExternal(WIDGETS_URL));','el.brandLink.addEventListener("click", () => openExternal(REPOSITORY_URL));')
     text = replace(text,'openExternal(SUPPORT_URL);','openExternal(REPOSITORY_URL);')
     text = replace(text,'    openExternal(HELP_URL);',f'    el.settingsMenu.hidden = false;\n    el.settingsButton.setAttribute("aria-expanded", "true");\n    el.getHelp.textContent = "Alien Tech v{VERSION} · Based on StreamSpell v1.0.2";')

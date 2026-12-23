@@ -91,5 +91,46 @@ slider.input();
 vm.runInNewContext(shadowCode, shadowContext);
 assert.equal(slider.value, '17');
 assert.equal(shadowOutput.textContent, '17 px');
-console.log('Countdown, selection expiry, settings preferences, idle fade and shadow checks passed');
+// Verify the real rendering functions make no writes during an unchanged minute.
+let writes = 0;
+const tracked = (name, initial) => {
+  let value = initial;
+  return {get [name]() { return value; }, set [name](next) { writes++; value = next; }};
+};
+const renderCard = {root: {dataset: tracked('state', 'loading')}, stateLabel: tracked('textContent', ''), caption: tracked('textContent', ''), timer: tracked('textContent', ''), time: tracked('textContent', '')};
+Object.defineProperty(renderCard.time, 'dateTime', Object.getOwnPropertyDescriptor(tracked('dateTime', ''), 'dateTime'));
+const renderContext = {cards: {helltide: renderCard}, formatDuration: duration, timeLocale: () => 'en', formatEventTime: () => '12:05', view: {state: 'active', label: 'Active', caption: 'New zone in', target: now + 300000}, now};
+const renderCode = source.slice(source.indexOf('  function setText'), source.indexOf('  const selectionKey'));
+vm.createContext(renderContext);
+vm.runInContext(renderCode + '\nrenderCard("helltide", view, now);', renderContext);
+assert.equal(renderCard.timer.textContent, '5m');
+const firstWrites = writes;
+vm.runInContext('for (let seconds = 1; seconds < 60; seconds++) renderCard("helltide", view, now + seconds * 1000);', renderContext);
+assert.equal(writes, firstWrites);
+vm.runInContext('renderCard("helltide", view, now + 60000);', renderContext);
+assert.equal(renderCard.timer.textContent, '4m');
+assert.equal(writes, firstWrites + 1);
+// Exercise the four image selectors using the same parameters as the native media editor.
+const loads = [], destroyed = [];
+const imageContainers = Object.fromEntries(keys.map(key => [key, {key, clientWidth: 500, clientHeight: 350}]));
+const imageContext = {cards: Object.fromEntries(keys.map(key => [key, {root: {querySelector: () => imageContainers[key]}}])), MediaViewer: class {constructor({container}) {this.container = container;} loadMedia(params) {loads.push({key: this.container.key, params});} destroy() {destroyed.push(this.container.key);}}, helltideImage: {pathToAsset: 'file:///C:/test/Helltide%20Image.png', baseWidth: 1920, baseHeight: 1080, scale: 1.5, positionX: 10, positionY: -20, angle: 90}};
+vm.createContext(imageContext);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'backgrounds.js'), 'utf8') + '\napplyEventBackgrounds();', imageContext);
+assert.equal(loads.length, 1);
+assert.equal(loads[0].params.scale, 1.5);
+assert.equal(loads[0].params.angle, 90);
+vm.runInContext('applyEventBackgrounds();', imageContext);
+assert.equal(loads.length, 1);
+imageContext.legionImage = {...imageContext.helltideImage, pathToAsset: 'file:///C:/test/Legion.webp'};
+imageContext.worldBossImage = {...imageContext.helltideImage, pathToAsset: 'file:///C:/test/animated.mp4'};
+vm.runInContext('applyEventBackgrounds();', imageContext);
+assert.equal(loads.length, 2);
+assert.equal(loads[1].key, 'legion');
+imageContext.helltideImage = undefined;
+vm.runInContext('applyEventBackgrounds();', imageContext);
+assert.deepEqual(destroyed, ['helltide']);
+imageContainers.legion.clientWidth = 600;
+vm.runInContext('applyEventBackgrounds();', imageContext);
+assert.equal(loads.length, 3);
+console.log('Countdown, selection expiry, settings, shadow, unchanged-minute rendering and image selector checks passed');
 
