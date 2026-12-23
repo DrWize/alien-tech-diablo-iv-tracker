@@ -4,7 +4,8 @@ Local customization for StreamSpell Diablo 4 Tracker 1.0.2. The original widget 
 
 ## Features
 
-- Four countdowns with hours and minutes, rounded up to the next minute.
+- Compact bottom-right countdowns (`1h:40m`, `20m`), rounded up to the next minute, with shading behind the countdown text.
+- Show or hide the event date and time via the widget gear menu. The choice is saved locally.
 - Tap to select, switch or clear. The choice is stored with its exact event deadline and expires automatically.
 - Local artwork and settings links.
 
