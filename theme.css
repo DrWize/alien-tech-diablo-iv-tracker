@@ -28,6 +28,9 @@
   font-size: clamp(11px, 3cqw, 17px);
 }
 .hide-event-date .event-card .event-time { display: none; }
+.hide-event-caption .event-card .timer-caption { display: none; }
+.settings-trigger { transition: opacity 400ms ease; }
+.settings-trigger.idle-hidden { opacity: 0; }
 .event-card:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 .event-card .event-timer, .event-card .timer-caption, .event-card .event-time { color: #fff5df; text-shadow: 0 2px 6px #000; }
 .settings-menu { max-width: 90vw; }
