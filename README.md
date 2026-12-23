@@ -1,0 +1,20 @@
+# Alien Tech Diablo IV Tracker
+
+Local customization for StreamSpell Diablo 4 Tracker 1.0.2. The original widget is required. Run `python build.py` to generate a separate iCUE widget, then copy `build/com/alientech/diablo4tracker` to `%APPDATA%/Corsair/CUE5/html_widgets/com/alientech/diablo4tracker`. Restart iCUE and add Alien Tech Diablo IV Tracker to the XENEON EDGE.
+
+## Features
+
+- Four countdowns with hours and minutes, rounded up to the next minute.
+- Tap to select, switch or clear. The choice is stored with its exact event deadline and expires automatically.
+- Local artwork and settings links.
+
+## Attribution
+
+Original widget by [StreamSpell](https://marketplace.elgato.com/@streamspell?extension=widgets). The installed widget contains no license file. The repository stores customization code; generated widget files and artwork are excluded from Git.
+
+Local artwork sources:
+- Helltide: https://d4guides.gg/assets/img/guide-uploads/39/h-llenblut-ber-der-verfluchten-karte-6af103c0.webp
+- World Boss: https://d4guides.gg/assets/img/general/wb_ashava.jpg
+- Legion (Azmodan, Lord of Sin): https://d4guides.gg/assets/img/bosses/azmodan.jpg
+- Expansion: https://blizzard.gamespress.com/en/Diablo-IV-Lord-of-Hatred (Cinematic Mephisto Emerge)
+- Alien Tech logo: user-provided artwork, saved locally as AlienTech3.png.
