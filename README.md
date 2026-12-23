@@ -1,6 +1,21 @@
 # Alien Tech Diablo IV Tracker
 
+**Current release: v1.1.1**
+
 Local customization for StreamSpell Diablo 4 Tracker 1.0.2. The original widget is required. Run `python build.py` to generate a separate iCUE widget, then copy `build/com/alientech/diablo4tracker` to `%APPDATA%/Corsair/CUE5/html_widgets/com/alientech/diablo4tracker`. Restart iCUE and add Alien Tech Diablo IV Tracker to the XENEON EDGE.
+
+## Release notes
+
+### v1.1.1
+
+- Updated Helltide, World Boss, Legion and Expansion event artwork.
+- Removed the divider below the header for a cleaner display.
+
+### v1.1.0
+
+- Added individual card visibility, image selection and crop controls in iCUE.
+- Added adjustable countdown font size and optional five-minute World Boss and Legion alerts.
+- Added tracker-specific settings backup and restore.
 
 ## Features
 
