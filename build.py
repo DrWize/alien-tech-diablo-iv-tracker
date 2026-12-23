@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = Path(os.environ['APPDATA']) / 'Corsair/CUE5/html_widgets/com/streamspell/diablo4tracker'
 TARGET = ROOT / 'build/com/alientech/diablo4tracker'
 URL = 'https://github.com/DrWize/alien-tech-diablo-iv-tracker'
-VERSION = '1.0.4'
+VERSION = '1.1.0'
 MEDIA_VIEWER = Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Corsair/Corsair iCUE5 Software/widgets/com/corsair/common/tools/media_viewer'
 BACKGROUNDS = {
     'helltide': ('helltideImage', 'Helltide'),
@@ -16,6 +16,7 @@ BACKGROUNDS = {
     'worldBoss': ('worldBossImage', 'World Boss'),
     'legion': ('legionImage', 'Legion'),
 }
+CARD_SETTINGS = [('Zoom', 'Zoom', 100, 50, 300, 5), ('OffsetX', 'Horizontal position', 0, -100, 100, 1), ('OffsetY', 'Vertical position', 0, -100, 100, 1)]
 
 
 def replace(text, old, new):
@@ -45,16 +46,33 @@ def build():
             <button id="toggle-date"''')
     text = text.replace('class="event-card" data-event=', 'class="event-card" role="button" tabindex="0" aria-pressed="false" data-event=')
     text = replace(text, "img-src 'self' data:;", "img-src 'self' data: file:;")
-    properties = '\n'.join(f'  <meta name="x-icue-property" content="{name}" data-label="\'{label}\'" data-type="media-selector" data-filters="[\'*.png\', \'*.jpg\', \'*.jpeg\', \'*.webp\']" />' for name, label in BACKGROUNDS.values())
+    properties = []
+    groups = []
+    native_names = ['countdownFontSize', 'upcomingAlerts']
+    properties.append('  <meta name="x-icue-property" content="countdownFontSize" data-label="\'Countdown font size\'" data-type="slider" data-default="48" data-min="20" data-max="80" data-step="1" data-unit-label="\'px\'" />')
+    properties.append('  <meta name="x-icue-property" content="upcomingAlerts" data-label="\'Five-minute event alerts\'" data-type="switch" data-default="true" />')
+    groups.append({'title': "'Countdown and alerts'", 'properties': native_names.copy()})
+    for event, (name, label) in BACKGROUNDS.items():
+        names = [name, event + 'Visible']
+        properties.append(f'  <meta name="x-icue-property" content="{name}" data-label="\'Background image\'" data-type="media-selector" data-filters="[\'*.png\', \'*.jpg\', \'*.jpeg\', \'*.webp\']" />')
+        properties.append(f'  <meta name="x-icue-property" content="{event}Visible" data-label="\'Show {label}\'" data-type="switch" data-default="true" />')
+        for suffix, title, default, minimum, maximum, step in CARD_SETTINGS:
+            key = event + suffix
+            names.append(key)
+            properties.append(f'  <meta name="x-icue-property" content="{key}" data-label="\'{title}\'" data-type="slider" data-default="{default}" data-min="{minimum}" data-max="{maximum}" data-step="{step}" data-unit-label="\'%\'" />')
+        native_names.extend(names[1:])
+        groups.append({'title': f"'{label}'", 'properties': names})
+    properties = '\n'.join(properties)
     text = replace(text, '  <script id="x-icue-groups"', properties + '\n  <script id="x-icue-groups"')
-    groups = {"title": "'Event backgrounds'", "properties": [name for name, _ in BACKGROUNDS.values()]}
-    text = replace(text, '"textSize"] }]</script>', '"textSize"] }, ' + json.dumps(groups) + ']</script>')
+    text = replace(text, '"textSize"] }]</script>', '"textSize"] }, ' + ', '.join(json.dumps(group) for group in groups) + ']</script>')
     text = replace(text, '  <link rel="stylesheet" href="styles/diablo-4-tracker.css" />', '  <link rel="stylesheet" href="common/tools/media_viewer/MediaViewer.css" />\n  <script src="common/tools/media_viewer/MediaViewer.js"></script>\n  <link rel="stylesheet" href="styles/diablo-4-tracker.css" />')
     for event in BACKGROUNDS:
-        text = replace(text, f'data-event="{event}" data-state="loading">', f'data-event="{event}" data-state="loading">\n        <div class="event-art" aria-hidden="true"></div>')
+        text = replace(text, f'data-event="{event}" data-state="loading">', f'data-event="{event}" data-state="loading">\n        <div class="event-art" aria-hidden="true"><div class="event-media"></div></div>')
     html.write_text(text, encoding='utf-8')
     js = TARGET / 'scripts/diablo-4-tracker.js'
     text = js.read_text(encoding='utf-8')
+    getters = '\n'.join(f'    {name}: () => (typeof {name} !== "undefined" ? {name} : undefined),' for name in native_names)
+    text = replace(text, '  const BARE = {', '  const BARE = {\n' + getters)
     text = re.sub(r'  function formatDuration\(milliseconds\) \{.*?\n  \}', '''  function formatDuration(milliseconds) {
     const total = Math.max(0, Math.ceil(milliseconds / MINUTE));
     const hours = Math.floor(total / 60);
@@ -71,6 +89,8 @@ def build():
   function renderCard(key, view, nowMs) {
     const card = cards[key];
     if (card.root.dataset.state !== view.state) card.root.dataset.state = view.state;
+    const alert = String(isUpcomingAlert(key, view.target - nowMs));
+    if (card.root.dataset.alert !== alert) card.root.dataset.alert = alert;
     setText(card.stateLabel, view.label);
     setText(card.caption, view.caption);
     setText(card.timer, formatDuration(view.target - nowMs));
@@ -86,6 +106,7 @@ def build():
     text = re.sub(r'    document.querySelectorAll\("\.card-top\.one-line h2"\)\.forEach\(\(h2\) => \{.*?\n    \}\);', '', text, count=1, flags=re.S)
     text = replace(text, '    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;\n', '')
     text = replace(text, '  function initialize() {', (ROOT / 'backgrounds.js').read_text(encoding='utf-8') + '\n  function initialize() {')
+    text = replace(text, '  function initialize() {', (ROOT / 'card-settings.js').read_text(encoding='utf-8') + '\n  function initialize() {')
     text = replace(text, '  function initialize() {', '''  function setupVisibilityPreference(id, key, hiddenClass, label) {
     const button = document.getElementById(id);
     let visible = true;
@@ -146,13 +167,16 @@ def build():
     text = replace(text, 'applyTheme(); render(); alignCardTops();', 'refreshAppearance(); applyEventBackgrounds();')
     text = replace(text, '    if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignCardTops);', '    applyEventBackgrounds();\n    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { alignCardTops(); applyEventBackgrounds(); });')
     text = replace(text, '    applyTheme();\n    updateLanguage();\n    render();\n    alignCardTops();', '    refreshAppearance();\n    updateSelection(selection);')
+    text = replace(text, 'const cards = [...document.querySelectorAll(".event-card")];', 'const cards = [...document.querySelectorAll(".event-card:not([hidden])")];')
+    text = text.replace('size > 43', 'size > 20').replace('Math.max(43, size - 3)', 'Math.max(20, size - 3)')
     text = replace(text, '  function settingsChanged() {\n    applyTheme();\n    updateLanguage();\n    render();\n    alignCardTops();\n  }', '''  let appearanceSignature;
   function refreshAppearance() {
     const signature = JSON.stringify([window.innerWidth, window.innerHeight, icueLanguage() || navigator.language,
-      ...["textColor", "accentColor", "backgroundColor", "transparency", "textSize"].map(name => property(name, null))]);
+      ...["textColor", "accentColor", "backgroundColor", "transparency", "textSize", "countdownFontSize", "upcomingAlerts", ...Object.keys(cards).map(key => key + "Visible")].map(name => property(name, null))]);
     if (signature === appearanceSignature) return;
     appearanceSignature = signature;
     applyTheme();
+    applyCardSettings();
     updateLanguage();
     render();
     alignCardTops();

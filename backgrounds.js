@@ -25,24 +25,38 @@
   }
 
   function applyEventBackgrounds() {
-    if (typeof MediaViewer === "undefined") return;
     for (const [key, getValue] of Object.entries(backgroundProperties)) {
-      const container = cards[key].root.querySelector(".event-art");
+      const card = cards[key].root;
+      const art = card.querySelector(".event-art");
+      const container = card.querySelector(".event-media");
+      const zoom = boundedSetting(key + "Zoom", 100, 50, 300);
+      const x = boundedSetting(key + "OffsetX", 0, -100, 100);
+      const y = boundedSetting(key + "OffsetY", 0, -100, 100);
+      const transform = zoom === 100 && x === 0 && y === 0 ? "" : `translate(${x}%, ${y}%) scale(${zoom / 100})`;
+      if (art.style.transform !== transform) art.style.transform = transform;
+      if (typeof MediaViewer === "undefined" || card.hidden) continue;
       let state = backgroundViewers.get(key);
       const params = backgroundParameters(getValue());
       if (!params) {
         if (state) {
           state.viewer.destroy();
           backgroundViewers.delete(key);
+          art.classList.remove("has-custom-image");
         }
         continue;
       }
       if (!state) {
         const viewer = new MediaViewer({
           container,
+          onMediaLoaded: image => {
+            if (viewer.mediaElement === image) art.classList.add("has-custom-image");
+          },
           onMediaError: () => {
             // A broken image leaves the packaged image underneath visible.
-            if (viewer.mediaElement?.complete && !viewer.mediaElement.naturalWidth) viewer.clear();
+            if (viewer.mediaElement?.complete && !viewer.mediaElement.naturalWidth) {
+              viewer.clear();
+              art.classList.remove("has-custom-image");
+            }
           },
         });
         state = { viewer, signature: "" };

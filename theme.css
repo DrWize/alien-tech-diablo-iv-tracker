@@ -1,21 +1,37 @@
 ﻿/* Alien Tech local customization */
 .brand-icon { width: clamp(120px, 16vw, 260px); height: 66px; object-fit: cover; object-position: center; }
 .brand-link { overflow: hidden; }
-.event-card[data-event="helltide"] { --art: url('../resources/helltide.webp'); }
+.app-shell, .app-header { background: #000; }
+.event-card[data-event="helltide"] { --art: url('../resources/helltide.jpg'); }
 .event-card[data-event="expansionHelltide"] { --art: url('../resources/expansion.jpg'); }
 .event-card[data-event="worldBoss"] { --art: url('../resources/world-boss.jpg'); }
 .event-card[data-event="legion"] { --art: url('../resources/legion.jpg'); }
 .event-card, .event-card[data-state="active"] {
-  background: var(--art) center / cover no-repeat, #171717;
+  background: #171717;
   cursor: pointer;
   transition: none;
 }
 .event-card[data-state="active"] { animation: none; }
-.event-card .event-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.event-card .event-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--art) center / cover no-repeat; }
+.event-card .event-art.has-custom-image { background-image: none; }
+.event-card .event-media { position: relative; width: 100%; height: 100%; }
+.event-card[hidden] { display: none; }
+.event-grid { grid-template-columns: repeat(var(--visible-count, 4), minmax(0, 1fr)); }
+.event-grid[data-visible-count="0"]::after { content: "Enable an event in iCUE widget settings"; display: grid; place-items: center; color: var(--text); font-size: 24px; }
+@media (max-aspect-ratio: 19 / 20) {
+  .event-grid { grid-template-columns: 1fr; grid-template-rows: repeat(var(--visible-count, 4), minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 19 / 20) {
+  .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+  .event-grid[data-visible-count="1"], .event-grid[data-visible-count="0"] { grid-template-columns: 1fr; }
+  .event-grid[data-visible-count="3"] .event-card:not([hidden]):nth-last-child(1 of :not([hidden])) { grid-column: 1 / -1; }
+}
 .event-card h2.marquee > span { animation: none; }
 .event-card[data-state="loading"] .event-timer { animation: none; }
 .event-card.dimmed { filter: grayscale(.85) brightness(.64); opacity: .76; animation: none; }
 .event-card.selected { border-color: #f4d480; box-shadow: 0 0 18px #ecbe6290; animation: none; }
+.event-card[data-alert="true"] { border-color: #ffb13b; box-shadow: 0 0 12px #ffb13b90; }
+.event-card[data-alert="true"] .state-label { color: #ffce75; }
 .event-card[data-state="active"]::before { opacity: 0; }
 .event-card { grid-template-rows: auto minmax(0, 1fr) auto; }
 .event-card .timer-block, .event-card.side .timer-block {
@@ -24,7 +40,7 @@
 }
 .event-card .timer-caption { text-align: right; font-size: clamp(12px, 3cqw, 18px); }
 .event-card .event-timer, .event-card[data-state="active"] .event-timer {
-  font-size: min(clamp(20px, min(15cqh, 9cqw), 48px), var(--timer-cap, 999px));
+  font-size: min(max(12px, min(20cqh, 15cqw, var(--countdown-font-size, 48px))), var(--timer-cap, 999px));
   letter-spacing: 0; padding: 3px 7px; background: transparent;
   -webkit-text-stroke: 1px #000; paint-order: stroke fill;
   text-shadow: 0 0 var(--countdown-shadow, 5px) #000, 0 0 var(--countdown-shadow, 5px) #000;
@@ -51,4 +67,8 @@
     position: fixed; top: calc(var(--header-height) + var(--space-2)); right: var(--space-2);
     max-height: calc(100dvh - var(--header-height) - 2 * var(--space-2)); overflow-y: auto;
   }
+}
+@media (max-height: 430px) {
+  .event-card { --card-title-size: clamp(16px, 5cqw, 26px); --state-size: clamp(12px, 4cqw, 16px); }
+  .event-card .timer-block, .event-card.side .timer-block { gap: 2px; }
 }
