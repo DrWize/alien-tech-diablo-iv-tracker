@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import re
 import shutil
@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = Path(os.environ['APPDATA']) / 'Corsair/CUE5/html_widgets/com/streamspell/diablo4tracker'
 TARGET = ROOT / 'build/com/alientech/diablo4tracker'
 URL = 'https://github.com/DrWize/alien-tech-diablo-iv-tracker'
-VERSION = '1.1.1'
+VERSION = '1.1.2'
 MEDIA_VIEWER = Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Corsair/Corsair iCUE5 Software/widgets/com/corsair/common/tools/media_viewer'
 BACKGROUNDS = {
     'helltide': ('helltideImage', 'Helltide'),
@@ -37,8 +37,12 @@ def build():
     html = TARGET / 'index.html'
     text = html.read_text(encoding='utf-8')
     text = text.replace("tr('Diablo 4 Tracker')", 'Diablo 4 Tracker').replace('resources/streamspell-logo.png', 'resources/alien-tech.png').replace('alt="StreamSpell"', 'alt="Alien Tech"').replace('Open StreamSpell on Elgato Marketplace', 'Open Alien Tech on GitHub').replace('resources/icon.svg', 'resources/alien-tech.png').replace('type="image/svg+xml"', 'type="image/png"')
-    text = text.replace('Browse Widgets</button>', 'Original widget · StreamSpell</button>').replace('Support StreamSpell</button>', 'Alien Tech · GitHub</button>').replace('Get Help</button>', f'About · v{VERSION}</button>')
-    text = replace(text, '<button id="get-help"', '<button id="toggle-date" type="button" role="menuitemcheckbox" aria-checked="true">Show event date and time: On</button>\n            <button id="toggle-caption" type="button" role="menuitemcheckbox" aria-checked="true">Show countdown captions: On</button>\n            <button id="get-help"')
+    github_label = f'Alien Tech - GitHub - v{VERSION} ↗'
+    start = text.index('<button id="browse-widgets"')
+    end = text.index('</button>', text.index('id="get-help"')) + len('</button>')
+    text = text[:start] + f"""<button class="support-action" id="support-streamspell" type="button" role="menuitem">{github_label}</button>
+            <small class="widget-credit" role="none">Based on <button id="browse-widgets" type="button" role="menuitem">StreamSpell ↗</button></small>""" + text[end:]
+    text = replace(text, '<button class="support-action"', '<button id="toggle-date" type="button" role="menuitemcheckbox" aria-checked="true">Show event date and time</button>\n            <button id="toggle-seconds" type="button" role="menuitemcheckbox" aria-checked="true">Show seconds</button>\n            <button id="toggle-caption" type="button" role="menuitemcheckbox" aria-checked="true">Show countdown captions</button>\n            <button class="support-action"')
     text = replace(text, '<button id="toggle-date"', '''<div class="shadow-setting" role="none">
               <label for="countdown-shadow">Countdown shadow size <output id="countdown-shadow-value" for="countdown-shadow">5 px</output></label>
               <input id="countdown-shadow" type="range" min="1" max="25" step="1" value="5" />
@@ -74,13 +78,20 @@ def build():
     getters = '\n'.join(f'    {name}: () => (typeof {name} !== "undefined" ? {name} : undefined),' for name in native_names)
     text = replace(text, '  const BARE = {', '  const BARE = {\n' + getters)
     text = re.sub(r'  function formatDuration\(milliseconds\) \{.*?\n  \}', '''  function formatDuration(milliseconds) {
+    if (secondsVisible()) {
+      const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor(seconds / 60) % 60;
+      const prefix = hours ? hours + "h:" + String(minutes).padStart(2, "0") : String(minutes);
+      return prefix + "m:" + String(seconds % 60).padStart(2, "0") + "s";
+    }
     const total = Math.max(0, Math.ceil(milliseconds / MINUTE));
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
     return hours ? `${hours}h:${String(minutes).padStart(2, "0")}m` : `${minutes}m`;
   }''', text, count=1, flags=re.S)
     text = replace(text, '  const SUPPORT_URL = ', f'  const REPOSITORY_URL = "{URL}";\n  const SUPPORT_URL = ')
-    for old, new in [('t("Browse Widgets")','"Original widget · StreamSpell"'),('t("Support StreamSpell")','"Alien Tech · GitHub"'),('t("Get Help")',f'"About · v{VERSION}"'),('t("Open StreamSpell on Elgato Marketplace")','"Open Alien Tech on GitHub"'),('t("Open StreamSpell menu")','"Open settings"'),('t("StreamSpell menu")','"Settings"')]:
+    for old, new in [('t("Browse Widgets")','"StreamSpell ↗"'),('t("Support StreamSpell")',f'"{github_label}"'),('t("Open StreamSpell on Elgato Marketplace")','"Open Alien Tech on GitHub"'),('t("Open StreamSpell menu")','"Open settings"'),('t("StreamSpell menu")','"Settings"')]:
         text = text.replace(old,new)
     text = replace(text, 'const url = new URL(raw);', 'const url = new URL(raw);\n      if (url.href === REPOSITORY_URL) return url.href;')
     text = re.sub(r'  function renderCard\(key, view, nowMs\) \{.*?\n  \}', '''  function setText(element, value) {
@@ -107,14 +118,39 @@ def build():
     text = replace(text, '    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;\n', '')
     text = replace(text, '  function initialize() {', (ROOT / 'backgrounds.js').read_text(encoding='utf-8') + '\n  function initialize() {')
     text = replace(text, '  function initialize() {', (ROOT / 'card-settings.js').read_text(encoding='utf-8') + '\n  function initialize() {')
-    text = replace(text, '  function initialize() {', '''  function setupVisibilityPreference(id, key, hiddenClass, label) {
+    text = replace(text, '  function initialize() {', '''  const secondsKey = "alientech.show-seconds.v1";
+  let secondsOverride;
+  function secondsVisible() {
+    return secondsOverride ?? true;
+  }
+  function setupSeconds() {
+    const button = document.getElementById("toggle-seconds");
+    try {
+      const saved = localStorage.getItem(secondsKey);
+      if (saved === "true" || saved === "false") secondsOverride = saved === "true";
+    } catch (_) {}
+    function sync() {
+      const visible = secondsVisible();
+      button.setAttribute("aria-checked", String(visible));
+      button.textContent = "Show seconds";
+    }
+    button.addEventListener("click", () => {
+      secondsOverride = !secondsVisible();
+      try { localStorage.setItem(secondsKey, String(secondsOverride)); } catch (_) {}
+      sync();
+      render();
+      alignCardTops();
+    });
+    sync();
+  }
+  function setupVisibilityPreference(id, key, hiddenClass, label) {
     const button = document.getElementById(id);
     let visible = true;
     try { visible = localStorage.getItem(key) !== "false"; } catch (_) {}
     function apply() {
       document.documentElement.classList.toggle(hiddenClass, !visible);
       button.setAttribute("aria-checked", String(visible));
-      button.textContent = `${label}: ${visible ? "On" : "Off"}`;
+      button.textContent = label;
     }
     button.addEventListener("click", () => {
       visible = !visible;
@@ -158,6 +194,7 @@ def build():
   function initialize() {
     setupCountdownShadow();
     setupVisibilityPreference("toggle-date", "alientech.show-event-date.v1", "hide-event-date", "Show event date and time");
+    setupSeconds();
     setupVisibilityPreference("toggle-caption", "alientech.show-caption.v1", "hide-event-caption", "Show countdown captions");
     for (const event of ["pointerdown", "pointermove", "touchstart", "keydown", "focusin"]) {
       document.addEventListener(event, wakeSettingsIcon, { passive: true, capture: true });
@@ -215,7 +252,9 @@ def build():
     if (selection && (!Object.hasOwn(cards, selection.key) || !Number.isFinite(selection.target) || selection.target <= nowMs)) updateSelection(null);''')
     text = replace(text,'el.brandLink.addEventListener("click", () => openExternal(WIDGETS_URL));','el.brandLink.addEventListener("click", () => openExternal(REPOSITORY_URL));')
     text = replace(text,'openExternal(SUPPORT_URL);','openExternal(REPOSITORY_URL);')
-    text = replace(text,'    openExternal(HELP_URL);',f'    el.settingsMenu.hidden = false;\n    el.settingsButton.setAttribute("aria-expanded", "true");\n    el.getHelp.textContent = "Alien Tech v{VERSION} · Based on StreamSpell v1.0.2";')
+    text = re.sub(r'    getHelp: [^\n]+\n|    el.getHelp.textContent = [^\n]+\n|  el.getHelp.addEventListener\("click", .*?\n  }\);', '', text, flags=re.S)
+    if 'el.getHelp' in text:
+        raise ValueError('Unexpected help menu reference')
     js.write_text(text, encoding='utf-8')
     css = TARGET / 'styles/diablo-4-tracker.css'
     with css.open('a', encoding='utf-8') as out:

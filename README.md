@@ -1,10 +1,17 @@
 # Alien Tech Diablo IV Tracker
 
-**Current release: v1.1.1**
+**Current release: v1.1.2**
 
 Local customization for StreamSpell Diablo 4 Tracker 1.0.2. The original widget is required. Run `python build.py` to generate a separate iCUE widget, then copy `build/com/alientech/diablo4tracker` to `%APPDATA%/Corsair/CUE5/html_widgets/com/alientech/diablo4tracker`. Restart iCUE and add Alien Tech Diablo IV Tracker to the XENEON EDGE.
 
 ## Release notes
+
+### v1.1.2
+
+- Toggle event date and time, seconds and countdown captions with pill switches.
+- Adjust countdown shadow size from 1 to 25 px.
+- Use a wider settings panel that scrolls in short windows.
+- Find the GitHub link and version on one row, with a compact StreamSpell credit below.
 
 ### v1.1.1
 

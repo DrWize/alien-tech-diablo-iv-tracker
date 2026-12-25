@@ -4,8 +4,8 @@
     return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
   }
 
-  function enabledSetting(name) {
-    const value = property(name, true);
+  function enabledSetting(name, fallback = true) {
+    const value = property(name, fallback);
     return value !== false && value !== "false" && value !== 0 && value !== "0";
   }
 
